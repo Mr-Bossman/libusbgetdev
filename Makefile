@@ -47,7 +47,8 @@ SONAME = $(LIBRARY).dylib
 LDFLAGS += -framework IOKit -framework CoreFoundation -framework Security
 LIB_LDFLAGS += -dynamiclib
 SET_SONAME = install_name_tool -id $(PREFIX)/lib/$(SONAME) $(BUILD_DIR)/$(SONAME)
-else ifneq (, $(findstring msys, $(HOST)))
+# MSYS2 provides both native MSYS and MinGW-w64 toolchains.
+else ifneq (, $(findstring msys, $(HOST))$(findstring mingw, $(HOST))$(findstring windows, $(HOST)))
 PREFIX := /usr
 C_SOURCES += src/windows_lib.c
 SONAME = $(LIBRARY).dll
