@@ -14,9 +14,21 @@ concurrency:
 
 jobs:
   build:
-    name: UCRT64 | x64
+    name: ${{ matrix.msystem }} | ${{ matrix.compiler }}
     runs-on: windows-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - msystem: UCRT64
+            compiler: gcc
+            artifact: libusbgetdev-windows-ucrt64
+          - msystem: CLANG64
+            compiler: clang
+            artifact: libusbgetdev-windows-clang64
+    env:
+      CC: ${{ matrix.compiler }}
     defaults:
       run:
         shell: msys2 {0}
@@ -25,11 +37,11 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: UCRT64
+          msystem: ${{ matrix.msystem }}
           update: true
           install: make
           pacboy: >-
-            gcc:p
+            ${{ matrix.compiler }}:p
             libusb:p
             pkgconf:p
 
@@ -45,7 +57,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: libusbgetdev-windows-ucrt64
+          name: ${{ matrix.artifact }}
           if-no-files-found: error
           path: |
             build/libusbgetdev.dll
