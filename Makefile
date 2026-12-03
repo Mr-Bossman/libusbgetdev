@@ -11,6 +11,7 @@ CFLAGS :=	-Wall \
 LDFLAGS :=
 
 PREFIX ?= /usr/local
+LIBDIR ?= ${PREFIX}/lib
 PKG_CONFIG ?= pkg-config
 
 HOST := $(shell $(CC) -dumpmachine)
@@ -46,7 +47,7 @@ C_SOURCES += src/darwin_lib.c
 SONAME = $(LIBRARY).dylib
 LDFLAGS += -framework IOKit -framework CoreFoundation -framework Security
 LIB_LDFLAGS += -dynamiclib
-SET_SONAME = install_name_tool -id $(PREFIX)/lib/$(SONAME) $(BUILD_DIR)/$(SONAME)
+SET_SONAME = install_name_tool -id $(LIBDIR)/$(SONAME) $(BUILD_DIR)/$(SONAME)
 # MSYS2 provides both native MSYS and MinGW-w64 toolchains.
 else ifneq (, $(findstring msys, $(HOST))$(findstring mingw, $(HOST))$(findstring windows, $(HOST)))
 PREFIX := /usr
@@ -68,7 +69,7 @@ define PKG_CONFIG_FILE
 prefix=$(PREFIX)
 exec_prefix=\$${prefix}
 includedir=\$${prefix}/include
-libdir=\$${exec_prefix}/lib
+libdir=$(LIBDIR)
 
 Name: $(LIBRARY)
 Description: A cross-platform library to correlate USB devices to block or character devices
@@ -117,16 +118,16 @@ $(BUILD_DIR)/$(LIBRARY).pc: $(BUILD_DIR) Makefile
 install: all
 	install -m 755 -d $(PREFIX)/include/$(LIBRARY)
 	install -m 644 src/$(LIBRARY).h $(PREFIX)/include/$(LIBRARY)
-	install -m 644 $(BUILD_DIR)/$(SONAME) $(PREFIX)/lib
-	install -m 644 $(BUILD_DIR)/$(LIBRARY).a $(PREFIX)/lib
-	install -m 644 $(BUILD_DIR)/$(LIBRARY).pc $(PREFIX)/lib/pkgconfig
+	install -m 644 $(BUILD_DIR)/$(SONAME) $(LIBDIR)
+	install -m 644 $(BUILD_DIR)/$(LIBRARY).a $(LIBDIR)
+	install -m 644 $(BUILD_DIR)/$(LIBRARY).pc $(LIBDIR)/pkgconfig
 	$(LDCONFIG)
 
 uninstall:
 	-rm -rf $(PREFIX)/include/$(LIBRARY)
-	-rm -f $(PREFIX)/lib/pkgconfig/$(LIBRARY).pc
-	-rm -f $(PREFIX)/lib/$(SONAME)
-	-rm -f $(PREFIX)/lib/$(LIBRARY).a
+	-rm -f $(LIBDIR)/pkgconfig/$(LIBRARY).pc
+	-rm -f $(LIBDIR)/$(SONAME)
+	-rm -f $(LIBDIR)/$(LIBRARY).a
 
 clean:
 	-rm -rf $(BUILD_DIR)
