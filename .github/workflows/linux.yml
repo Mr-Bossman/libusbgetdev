@@ -1,0 +1,54 @@
+name: linux
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - '**'
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: ${{ matrix.compiler }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - gcc
+          - clang
+    env:
+      CC: ${{ matrix.compiler }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: setup prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libusb-1.0-0-dev pkg-config
+
+      - name: build
+        run: make -j"$(nproc)"
+
+      - name: build example
+        run: make example
+
+      - name: run listdevs
+        run: ./listdevs
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: libusbgetdev-linux-${{ matrix.compiler }}
+          if-no-files-found: error
+          path: |
+            build/libusbgetdev.so
+            build/libusbgetdev.a
+            build/libusbgetdev.pc
+            listdevs

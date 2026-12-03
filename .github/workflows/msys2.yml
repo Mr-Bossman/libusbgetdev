@@ -1,0 +1,54 @@
+name: MSYS2 build
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - '**'
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: UCRT64 | x64
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: make
+          pacboy: >-
+            gcc:p
+            libusb:p
+            pkgconf:p
+
+      - name: build
+        run: make -j"$(nproc)"
+
+      - name: build example
+        run: make example
+
+      - name: run listdevs
+        run: ./listdevs.exe
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: libusbgetdev-windows-ucrt64
+          if-no-files-found: error
+          path: |
+            build/libusbgetdev.dll
+            build/libusbgetdev.a
+            build/libusbgetdev.pc
+            listdevs.exe

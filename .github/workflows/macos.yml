@@ -1,0 +1,51 @@
+name: macOS
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - '**'
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      CC: clang
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: setup prerequisites
+        shell: bash
+        run: |
+          brew update
+          brew install libusb pkg-config
+
+      - name: build
+        shell: bash
+        run: make -j"$(sysctl -n hw.ncpu)"
+
+      - name: build example
+        shell: bash
+        run: make example
+
+      - name: run listdevs
+        shell: bash
+        run: ./listdevs
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: libusbgetdev-macos
+          if-no-files-found: error
+          path: |
+            build/libusbgetdev.dylib
+            build/libusbgetdev.a
+            build/libusbgetdev.pc
+            listdevs
