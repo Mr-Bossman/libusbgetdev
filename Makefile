@@ -13,6 +13,7 @@ LDFLAGS :=
 PREFIX ?= /usr/local
 LIBDIR ?= ${PREFIX}/lib
 PKG_CONFIG ?= pkg-config
+FEDPKG_RELEASE ?= $(shell rpm -E %fedora)
 
 HOST := $(shell $(CC) -dumpmachine)
 C_SOURCES := src/libusbgetdev.c
@@ -81,7 +82,7 @@ Libs: -L\$${libdir} -l$(LIBRARY:lib%=%) $(LIBS)
 
 endef
 
-.PHONY: all clean debug example
+.PHONY: all clean debug example rpm
 
 all: $(BUILD_DIR)/$(SONAME) $(BUILD_DIR)/$(LIBRARY).a $(BUILD_DIR)/$(LIBRARY).pc
 
@@ -115,6 +116,12 @@ $(BUILD_DIR)/$(LIBRARY).pc: $(BUILD_DIR) Makefile
 	@echo "Generating $@"
 	$(call _file,$(PKG_CONFIG_FILE),>,$@)
 
+rpm: dist/$(LIBRARY).spec | $(BUILD_DIR)
+	spectool -g -C "$(BUILD_DIR)" "dist/$(LIBRARY).spec"
+	cp "dist/$(LIBRARY).spec" "$(BUILD_DIR)/"
+	fedpkg --release "f$(FEDPKG_RELEASE)" --path "$(BUILD_DIR)" mockbuild
+	cp $(BUILD_DIR)/results_$(LIBRARY)/$(VERSION)/*fc$(FEDPKG_RELEASE)/*.rpm .
+
 install: all
 	install -m 755 -d $(PREFIX)/include/$(LIBRARY)
 	install -m 644 src/$(LIBRARY).h $(PREFIX)/include/$(LIBRARY)
@@ -132,3 +139,4 @@ uninstall:
 clean:
 	-rm -rf $(BUILD_DIR)
 	-rm -f $(PROGRAM)
+	-rm -f *.rpm
